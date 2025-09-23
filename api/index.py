@@ -8,15 +8,34 @@ import zipfile
 import io
 import base64
 
-# Vercel用のFlaskアプリ設定
+# Flaskアプリの初期化 - Vercel用の最小構成
 app = Flask(__name__)
+
+# 基本設定
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 
-# テンプレートとスタティックファイルのパスを設定
-template_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'templates')
-static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static')
-app.template_folder = template_dir
-app.static_folder = static_dir
+# 動的にパスを設定（Vercel環境対応）
+def setup_paths():
+    try:
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(current_dir)
+        
+        template_dir = os.path.join(project_root, 'templates')
+        static_dir = os.path.join(project_root, 'static')
+        
+        # パスが存在する場合のみ設定
+        if os.path.exists(template_dir):
+            app.template_folder = template_dir
+        if os.path.exists(static_dir):
+            app.static_folder = static_dir
+            
+        return template_dir, static_dir
+    except Exception as e:
+        # エラーが発生した場合はデフォルト設定を使用
+        return None, None
+
+# パス設定を実行
+template_dir, static_dir = setup_paths()
 
 ALLOWED_EXTENSIONS = {'xlsx', 'xls'}
 
@@ -24,14 +43,44 @@ def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+@app.route('/health')
+def health():
+    """ヘルスチェック用エンドポイント - Vercelでの動作確認"""
+    return jsonify({
+        'status': 'ok',
+        'message': 'Flask app is running',
+        'template_dir': app.template_folder,
+        'static_dir': app.static_folder
+    })
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    """メインページ"""
+    try:
+        return render_template('index.html')
+    except Exception as e:
+        # テンプレートが見つからない場合のフォールバック
+        return f"""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Excel同期ツール</title></head>
+        <body>
+            <h1>Excel ファイル同期ツール</h1>
+            <p>テンプレートファイルの読み込みに問題があります。</p>
+            <p>エラー: {str(e)}</p>
+            <p>テンプレートディレクトリ: {app.template_folder}</p>
+        </body>
+        </html>
+        """, 200
 
 @app.route('/static/<path:filename>')
 def static_files(filename):
-    from flask import send_from_directory
-    return send_from_directory(static_dir, filename)
+    """静的ファイル配信"""
+    try:
+        from flask import send_from_directory
+        return send_from_directory(static_dir, filename)
+    except Exception as e:
+        return jsonify({'error': f'Static file not found: {filename}'}), 404
 
 @app.route('/upload', methods=['POST'])
 def upload_files():
@@ -179,7 +228,5 @@ def perform_sync(df1, df2, common_columns):
     return synced_df1, synced_df2, operations
 
 # Vercel用のエクスポート
-app = app
-
 if __name__ == '__main__':
     app.run(debug=True)
