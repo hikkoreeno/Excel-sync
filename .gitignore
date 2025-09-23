@@ -120,3 +120,6 @@ uploads/
 *.xlsx
 *.xls
 *.zip
+
+# Vercel
+.vercel

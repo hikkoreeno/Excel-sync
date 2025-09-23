@@ -12,24 +12,54 @@
 
 ## セットアップ
 
-### 1. 必要な環境
+### ローカル環境での実行
+
+#### 1. 必要な環境
 
 - Python 3.8以上
 - pip（Pythonパッケージマネージャー）
 
-### 2. 依存関係のインストール
+#### 2. 依存関係のインストール
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. アプリケーションの起動
+#### 3. アプリケーションの起動
 
 ```bash
 python app.py
 ```
 
-アプリケーションは `http://localhost:5000` で起動します。
+アプリケーションは `http://localhost:8080` で起動します。
+
+### Vercelでのデプロイ
+
+このアプリケーションはVercelでのデプロイに対応しています。
+
+#### 1. Vercelアカウントの準備
+
+- [Vercel](https://vercel.com)でアカウントを作成
+- Vercel CLIをインストール: `npm i -g vercel`
+
+#### 2. デプロイ
+
+```bash
+# GitHubリポジトリをVercelに接続するか、直接デプロイ
+vercel --prod
+```
+
+#### 3. Vercel設定ファイル
+
+- `vercel.json`: Vercelの設定
+- `api/index.py`: サーバーレス関数用のエントリーポイント
+- `runtime.txt`: Pythonバージョン指定
+
+#### 注意事項
+
+- Vercelはサーバーレス環境のため、ファイルはメモリ内で処理されます
+- アップロードファイルは永続化されません
+- 同期結果はBase64エンコードされてクライアントに送信されます
 
 ## 使用方法
 

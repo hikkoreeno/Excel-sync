@@ -95,7 +95,20 @@ function showSuccess(result) {
     
     // ダウンロードリンクを設定
     const downloadLink = document.getElementById('downloadLink');
-    downloadLink.href = result.download_url;
+    if (result.download_data) {
+        // Base64データからBlobを作成してダウンロードリンクを設定
+        const binaryString = atob(result.download_data);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'application/zip' });
+        const url = URL.createObjectURL(blob);
+        downloadLink.href = url;
+        downloadLink.download = result.download_filename || 'synced_files.zip';
+    } else if (result.download_url) {
+        downloadLink.href = result.download_url;
+    }
     
     resultSection.style.display = 'block';
     successResult.style.display = 'block';
